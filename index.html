@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IndiaMART Lead Auto-Accept - Ultra Pro</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        .glass { background: rgba(255,255,255,0.08); backdrop-filter: blur(16px); }
+        .neon-cyan { box-shadow: 0 0 25px rgba(34, 211, 238, 0.5); }
+        .gradient-text { background: linear-gradient(90deg, #22d3ee, #a855f7, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .card-hover:hover { transform: translateY(-8px); transition: all 0.4s ease; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-slate-950 via-purple-950 to-black min-h-screen text-white overflow-hidden">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        window.storage = {
+            get: async (key) => localStorage.getItem(key) ? {value: localStorage.getItem(key)} : null,
+            set: async (key, value) => { localStorage.setItem(key, value); return true; },
+            delete: async (key) => { localStorage.removeItem(key); return true; }
+        };
+
+        function IndiaMartAutoPick() {
+            const [isRunning, setIsRunning] = useState(false);
+            const [medicineInput, setMedicineInput] = useState('');
+            const [customMessage, setCustomMessage] = useState('Thank you for your inquiry. We will get back to you shortly with best price and details.');
+
+            const [config, setConfig] = useState({
+                cookies: null,
+                checkInterval: 30,
+                medicines: [],
+                countries: [],
+                leadCaptureLimit: 10,
+                dailyLimit: 50,
+                minQuantity: 0,
+            });
+
+            const availableCountries = [
+                { name: 'USA', iso: 'US' }, { name: 'UK', iso: 'GB' }, { name: 'Canada', iso: 'CA' },
+                { name: 'Australia', iso: 'AU' }, { name: 'Germany', iso: 'DE' }, { name: 'France', iso: 'FR' },
+                { name: 'UAE', iso: 'AE' }, { name: 'Saudi Arabia', iso: 'SA' }, { name: 'India', iso: 'IN' },
+                { name: 'Singapore', iso: 'SG' }, { name: 'Malaysia', iso: 'MY' }, { name: 'South Africa', iso: 'ZA' }
+            ];
+
+            const [showSettings, setShowSettings] = useState(true);
+            const [leads, setLeads] = useState([]);
+            const [stats, setStats] = useState({ total: 0, accepted: 0, failed: 0, todayAccepted: 0 });
+            const [lastCheck, setLastCheck] = useState(null);
+            const [status, setStatus] = useState({ type: '', message: '' });
+
+            const toggleRunning = () => {
+                if (!config.cookies) {
+                    setStatus({ type: 'error', message: '❌ Please upload cookies first' });
+                    return;
+                }
+                setIsRunning(prev => !prev);
+                setStatus({ type: isRunning ? 'error' : 'success', 
+                           message: isRunning ? '⛔ System Stopped' : '🚀 System Started' });
+            };
+
+            const normalize = (str) => str ? str.toLowerCase().trim() : '';
+            const hasValidEmail = (email) => email && email !== 'N/A' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+            const hasPhone = (phone) => phone && phone !== 'N/A' && phone.length > 6;
+
+            // Load saved config
+            useEffect(() => {
+                const load = async () => {
+                    try {
+                        const saved = await window.storage.get('indiamart-config');
+                        if (saved) setConfig(JSON.parse(saved.value));
+                    } catch(e) {}
+                };
+                load();
+            }, []);
+
+            const saveConfig = async () => {
+                await window.storage.set('indiamart-config', JSON.stringify(config));
+                setShowSettings(false);
+                setStatus({type:'success', message: '✅ Configuration Saved Successfully!'});
+                setTimeout(() => setStatus({}), 2000);
+            };
+
+            const handleCookieUpload = async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                try {
+                    const rawCookies = JSON.parse(await file.text());
+                    let cookies = Array.isArray(rawCookies) 
+                        ? rawCookies 
+                        : Object.entries(rawCookies).map(([name, value]) => ({ name, value }));
+
+                    setConfig(prev => ({...prev, cookies}));
+
+                    // Send to backend (if you have /api/set-cookies)
+                    await fetch('/api/set-cookies', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ cookies })
+                    });
+
+                    setStatus({type:'success', message: `✅ ${cookies.length} Cookies Loaded & Sent to Server`});
+                } catch(err) {
+                    setStatus({type:'error', message: 'Invalid Cookies JSON'});
+                }
+            };
+
+            // Main lead checking function
+            const checkLeads = async () => {
+                if (!isRunning || !config.cookies) return;
+
+                setLastCheck(new Date());
+                setStatus({ type: 'info', message: '🔍 Fetching fresh leads...' });
+
+                try {
+                    const res = await fetch('/api/fetch-leads', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' }
+                    });
+
+                    const data = await res.json();
+
+                    if (!data.success) {
+                        setStatus({ type: 'error', message: data.error || 'Fetch failed' });
+                        return;
+                    }
+
+                    let acceptedThisCycle = 0;
+                    let acceptedToday = stats.todayAccepted || 0;
+
+                    for (const lead of data.leads || []) {
+                        if (acceptedThisCycle >= config.leadCaptureLimit || acceptedToday >= config.dailyLimit) break;
+
+                        const productText = (lead.contact_last_product || lead.query || '').toLowerCase();
+                        const countryText = (lead.country_name || lead.SENDER_COUNTRY_ISO || '').toLowerCase();
+                        const qty = parseInt(lead.quantity || 0) || 0;
+
+                        const matchMedicine = config.medicines.length === 0 
+                            ? true 
+                            : config.medicines.some(m => productText.includes(m.toLowerCase()));
+
+                        const matchCountry = config.countries.length === 0 
+                            ? true 
+                            : config.countries.some(c => {
+                                const cLower = c.toLowerCase();
+                                return countryText === cLower || 
+                                       countryText.startsWith(cLower) || 
+                                       cLower.startsWith(countryText);
+                            });
+
+                        const matchQuantity = qty >= config.minQuantity;
+
+                        let accepted = false;
+                        let reason = '';
+
+                        if (!matchMedicine) reason = 'Medicine mismatch';
+                        else if (!matchCountry) reason = `Country mismatch (${lead.country_name})`;
+                        else if (!matchQuantity) reason = `Quantity too low (${qty})`;
+                        else {
+                            accepted = true;
+                            acceptedThisCycle++;
+                            acceptedToday++;
+                        }
+
+                        const processed = {
+                            id: lead.im_contact_id || lead.UNIQUE_QUERY_ID,
+                            name: lead.contacts_name || 'N/A',
+                            company: lead.contacts_company || 'N/A',
+                            email: lead.contacts_email1 || 'N/A',
+                            phone: lead.contacts_mobile1 || 'N/A',
+                            subject: lead.contact_last_product || 'N/A',
+                            country: lead.country_name || '',
+                            quantity: qty,
+                            leadType: lead.QUERY_TYPE || '',
+                            status: accepted ? 'accepted' : 'rejected',
+                            reason
+                        };
+
+                        if (!leads.find(l => l.id === processed.id)) {
+                            setLeads(prev => [processed, ...prev.slice(0, 99)]);
+
+                            if (accepted) {
+                                setStats(prev => ({
+                                    ...prev,
+                                    total: prev.total + 1,
+                                    accepted: prev.accepted + 1,
+                                    todayAccepted: acceptedToday
+                                }));
+
+                                // Auto accept API call
+                                await fetch('/api/accept-lead', {
+                                    method: 'POST',
+                                    headers: {'Content-Type': 'application/json'},
+                                    body: JSON.stringify({
+                                        im_contact_id: lead.im_contact_id,
+                                        message: customMessage
+                                    })
+                                });
+                            } else {
+                                setStats(prev => ({
+                                    ...prev,
+                                    total: prev.total + 1,
+                                    failed: prev.failed + 1
+                                }));
+                            }
+                        }
+                    }
+                } catch (err) {
+                    console.error(err);
+                    setStatus({ type: 'error', message: '❌ Failed to fetch leads' });
+                }
+            };
+
+            // Auto check interval
+            useEffect(() => {
+                if (!isRunning) return;
+
+                const interval = setInterval(checkLeads, config.checkInterval * 1000);
+                return () => clearInterval(interval);
+            }, [isRunning, config]);
+
+            const clearAll = async () => {
+                if (confirm('Clear all data?')) {
+                    setLeads([]);
+                    setStats({total:0, accepted:0, failed:0, todayAccepted:0});
+                    await window.storage.delete('indiamart-leads');
+                }
+            };
+
+            return (
+                <div className="min-h-screen p-8">
+                    <div className="max-w-7xl mx-auto">
+                        {/* Header */}
+                        <div className="glass neon-cyan rounded-3xl p-8 mb-10 border border-white/10">
+                            <div className="flex justify-between items-center">
+                                <div className="flex items-center gap-6">
+                                    <div className="w-16 h-16 bg-gradient-to-br from-cyan-400 to-purple-500 rounded-2xl flex items-center justify-center text-4xl shadow-lg">🇮🇳</div>
+                                    <div>
+                                        <h1 className="text-5xl font-bold gradient-text tracking-tight">IndiaMART Lead Auto</h1>
+                                        <p className="text-cyan-400 text-xl mt-1">Ultra Pro • Intelligent Lead Hunter</p>
+                                    </div>
+                                </div>
+
+                                <div className="flex gap-4">
+                                    <button 
+                                        onClick={() => setShowSettings(!showSettings)}
+                                        className="px-8 py-4 glass border border-white/20 rounded-2xl hover:border-cyan-400 flex items-center gap-3 text-lg transition-all hover:scale-105">
+                                        <i className="fas fa-cog"></i> Settings
+                                    </button>
+                                    <button 
+                                        onClick={toggleRunning}
+                                        className={`px-10 py-4 rounded-2xl font-bold text-xl flex items-center gap-3 transition-all hover:scale-105 ${isRunning ? 'bg-red-500 hover:bg-red-600' : 'bg-gradient-to-r from-emerald-400 to-cyan-400 text-black'}`}>
+                                        <i className={`fas ${isRunning ? 'fa-stop' : 'fa-play'}`}></i>
+                                        {isRunning ? 'STOP SYSTEM' : 'START AUTO ACCEPT'}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        {status.message && (
+                            <div className={`mb-8 p-5 rounded-2xl text-lg font-medium flex items-center gap-3 ${status.type === 'success' ? 'bg-emerald-500/20 border border-emerald-400 text-emerald-300' : 'bg-red-500/20 border border-red-400 text-red-300'}`}>
+                                {status.message}
+                            </div>
+                        )}
+
+                        {/* Settings Panel */}
+                        {showSettings && (
+                            <div className="glass neon-cyan rounded-3xl p-10 border border-white/10 mb-10">
+                                <h2 className="text-4xl font-bold mb-10 flex items-center gap-4">
+                                    <i className="fas fa-tachometer-alt text-cyan-400"></i> 
+                                    Advanced Configuration
+                                </h2>
+
+                                <div className="grid grid-cols-1 xl:grid-cols-2 gap-12">
+                                    {/* Left Column */}
+                                    <div className="space-y-10">
+                                        <div>
+                                            <label className="block text-cyan-400 text-lg mb-3 font-medium">Upload Cookies JSON</label>
+                                            <input type="file" accept=".json" onChange={handleCookieUpload} 
+                                                className="w-full p-6 bg-white/5 border-2 border-dashed border-white/30 rounded-3xl text-center hover:border-cyan-400 transition-all cursor-pointer" />
+                                        </div>
+
+                                        <div className="grid grid-cols-2 gap-6">
+                                            <div>
+                                                <label className="block text-cyan-400 mb-2">Check Interval (seconds)</label>
+                                                <input type="number" value={config.checkInterval} 
+                                                    onChange={e => setConfig({...config, checkInterval: parseInt(e.target.value)||30})} 
+                                                    className="w-full p-5 bg-white/5 border border-white/30 rounded-2xl text-lg focus:border-cyan-400" />
+                                            </div>
+                                            <div>
+                                                <label className="block text-cyan-400 mb-2">Per Check Limit</label>
+                                                <input type="number" value={config.leadCaptureLimit} 
+                                                    onChange={e => setConfig({...config, leadCaptureLimit: parseInt(e.target.value)||10})} 
+                                                    className="w-full p-5 bg-white/5 border border-white/30 rounded-2xl text-lg" />
+                                            </div>
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-cyan-400 mb-2">Daily Accept Limit</label>
+                                            <input type="number" value={config.dailyLimit} 
+                                                onChange={e => setConfig({...config, dailyLimit: parseInt(e.target.value)||50})} 
+                                                className="w-full p-5 bg-white/5 border border-white/30 rounded-2xl text-lg" />
+                                        </div>
+
+                                        {/* Medicines */}
+                                        <div>
+                                            <label className="block text-cyan-400 mb-3">Medicine Keywords</label>
+                                            <div className="flex gap-3">
+                                                <input type="text" value={medicineInput} placeholder="Paracetamol, Amoxicillin..." 
+                                                    onChange={e => setMedicineInput(e.target.value)}
+                                                    onKeyPress={e => {if(e.key==='Enter' && medicineInput.trim()){
+                                                        setConfig({...config, medicines:[...config.medicines, medicineInput.trim()]}); 
+                                                        setMedicineInput('');
+                                                    }}}
+                                                    className="flex-1 p-5 bg-white/5 border border-white/30 rounded-2xl" />
+                                                <button onClick={()=>{if(medicineInput.trim()){
+                                                    setConfig({...config, medicines:[...config.medicines, medicineInput.trim()]}); 
+                                                    setMedicineInput('');
+                                                }}} 
+                                                    className="bg-gradient-to-r from-cyan-500 to-purple-500 px-10 rounded-2xl font-medium">Add</button>
+                                            </div>
+                                            <div className="flex flex-wrap gap-3 mt-4">
+                                                {config.medicines.map((m,i) => (
+                                                    <span key={i} className="glass px-6 py-3 rounded-2xl flex items-center gap-3 text-sm border border-white/20">
+                                                        {m} 
+                                                        <button onClick={()=>setConfig({...config, medicines:config.medicines.filter((_,idx)=>idx!==i)})} 
+                                                            className="text-red-400 hover:text-red-500">✕</button>
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Right Column */}
+                                    <div className="space-y-10">
+                                        <div>
+                                            <label className="block text-cyan-400 mb-4 text-lg">🌍 Target Countries ({config.countries.length})</label>
+                                            <div className="glass border border-white/20 rounded-3xl p-7 max-h-80 overflow-y-auto">
+                                                <div className="grid grid-cols-2 gap-4">
+                                                    {availableCountries.map((c,i) => (
+                                                        <label key={i} className="flex items-center gap-4 p-4 hover:bg-white/10 rounded-2xl cursor-pointer transition-all">
+                                                            <input type="checkbox" checked={config.countries.includes(c.name)} 
+                                                                onChange={e => {
+                                                                    if(e.target.checked) 
+                                                                        setConfig({...config, countries: [...config.countries, c.name]});
+                                                                    else 
+                                                                        setConfig({...config, countries: config.countries.filter(n => n !== c.name)});
+                                                                }} 
+                                                                className="w-5 h-5 accent-cyan-400" />
+                                                            <span className="text-lg">{c.name} <span className="text-gray-400 text-sm">({c.iso})</span></span>
+                                                        </label>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="glass border border-cyan-400/30 rounded-3xl p-8 neon-cyan">
+                                            <label className="block text-cyan-400 mb-3 text-lg font-medium">📦 Minimum Quantity Required</label>
+                                            <input 
+                                                type="number" 
+                                                value={config.minQuantity} 
+                                                onChange={e => setConfig({...config, minQuantity: parseInt(e.target.value) || 0})}
+                                                placeholder="0 = Accept Any Quantity"
+                                                className="w-full p-6 bg-black/40 border border-cyan-400/50 rounded-2xl text-2xl focus:border-cyan-400 text-center"
+                                            />
+                                            <p className="text-center text-gray-400 mt-3 text-sm">Leads below this quantity will be automatically rejected</p>
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-cyan-400 mb-3">Auto Reply Message</label>
+                                            <textarea value={customMessage} onChange={e=>setCustomMessage(e.target.value)} rows="4" 
+                                                className="w-full p-6 bg-white/5 border border-white/30 rounded-3xl resize-y"></textarea>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <button 
+                                    onClick={saveConfig} 
+                                    className="mt-12 w-full py-6 text-2xl font-bold bg-gradient-to-r from-cyan-400 via-purple-500 to-pink-500 rounded-3xl hover:scale-105 transition-all shadow-2xl">
+                                    SAVE CONFIGURATION
+                                </button>
+                            </div>
+                        )}
+
+                        {/* Stats */}
+                        <div className="grid grid-cols-2 md:grid-cols-5 gap-6 mb-10">
+                            {[
+                                {label: "Total Checked", value: stats.total, icon: "📊"},
+                                {label: "Accepted", value: stats.accepted, icon: "✅", color: "text-emerald-400"},
+                                {label: "Today", value: stats.todayAccepted || 0, icon: "🌟", color: "text-cyan-400"},
+                                {label: "Rejected", value: stats.failed, icon: "❌", color: "text-red-400"},
+                                {label: "Last Check", value: lastCheck ? lastCheck.toLocaleTimeString() : 'Never', icon: "⏰"}
+                            ].map((s, i) => (
+                                <div key={i} className="glass neon-cyan rounded-3xl p-7 card-hover text-center border border-white/10">
+                                    <div className="text-4xl mb-3">{s.icon}</div>
+                                    <p className="text-gray-400 text-sm">{s.label}</p>
+                                    <p className={`text-5xl font-bold mt-2 ${s.color || ''}`}>{s.value}</p>
+                                </div>
+                            ))}
+                        </div>
+
+                        {/* Leads List */}
+                        <div className="glass rounded-3xl p-8 border border-white/10">
+                            <div className="flex justify-between items-center mb-8">
+                                <h2 className="text-3xl font-bold">Recent Leads</h2>
+                                <button onClick={clearAll} className="text-red-400 hover:text-red-500 flex items-center gap-2">
+                                    <i className="fas fa-trash"></i> Clear All
+                                </button>
+                            </div>
+
+                            {leads.length === 0 ? (
+                                <div className="text-center py-20 text-gray-400 text-2xl">No leads yet. Start the system to begin capturing.</div>
+                            ) : (
+                                <div className="space-y-6 max-h-[620px] overflow-y-auto pr-4">
+                                    {leads.map(lead => (
+                                        <div key={lead.id} className="glass border border-white/10 rounded-3xl p-8 card-hover flex flex-col md:flex-row gap-6">
+                                            <div className="flex-1">
+                                                <div className="flex justify-between">
+                                                    <h3 className="text-2xl font-semibold">{lead.name}</h3>
+                                                    <span className={`px-6 py-2 rounded-2xl text-sm font-bold ${lead.status === 'accepted' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-red-500/20 text-red-400'}`}>
+                                                        {lead.status === 'accepted' ? '✅ ACCEPTED' : '❌ REJECTED'}
+                                                    </span>
+                                                </div>
+                                                <p className="text-gray-400 mt-1">{lead.company}</p>
+                                                <p className="mt-4 text-lg">{lead.subject}</p>
+                                            </div>
+                                            <div className="grid grid-cols-2 md:grid-cols-3 gap-x-10 gap-y-4 text-sm">
+                                                <div><span className="text-gray-400">Country:</span> {lead.country}</div>
+                                                <div><span className="text-gray-400">Email:</span> {lead.email}</div>
+                                                <div><span className="text-gray-400">Phone:</span> {lead.phone}</div>
+                                                <div><span className="text-gray-400">Qty:</span> <span className="font-medium">{lead.quantity || 'N/A'}</span></div>
+                                                <div><span className="text-gray-400">Type:</span> {lead.leadType}</div>
+                                                {lead.reason && <div className="text-red-400">Reason: {lead.reason}</div>}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        ReactDOM.createRoot(document.getElementById('root')).render(<IndiaMartAutoPick />);
+    </script>
+</body>
+</html>
