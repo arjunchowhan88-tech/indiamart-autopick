@@ -198,7 +198,9 @@ app.post('/api/auto-stop', (req, res) => {
 });
 
 // Server Start
-app.listen(3000, '0.0.0.0', () => {
-    console.log('🚀 IndiaMart Auto Service Running on http://localhost:3000');
-    console.log('Ready for multiple premium clients!');
+const PORT = process.env.PORT || 3000;
+
+app.listen(PORT, () => {
+    console.log(`🚀 Server running on port ${PORT}`);
 });
+    
