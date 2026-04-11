@@ -132,6 +132,9 @@ app.post('/api/accept-lead', async (req, res) => {
         console.error("❌ ERROR:", err.message);
         res.status(500).json({ error: err.message });
     }
+    app.get("/", (req, res) => {
+  res.send("IndiaMART Backend Running 🚀");
+});
 });
 
 // START SERVER
