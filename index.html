@@ -3,454 +3,686 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IndiaMART Lead Auto-Accept - Ultra Pro</title>
+    <title>IndiaMART Lead Auto-Accept</title>
     <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
     <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <style>
-        .glass { background: rgba(255,255,255,0.08); backdrop-filter: blur(16px); }
-        .neon-cyan { box-shadow: 0 0 25px rgba(34, 211, 238, 0.5); }
-        .gradient-text { background: linear-gradient(90deg, #22d3ee, #a855f7, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-        .card-hover:hover { transform: translateY(-8px); transition: all 0.4s ease; }
+        :root {
+            --c-bg: #09090f;
+            --c-surface: rgba(255,255,255,0.04);
+            --c-border: rgba(255,255,255,0.08);
+            --c-border-hi: rgba(99,252,190,0.4);
+            --c-accent: #63fcbe;
+            --c-accent2: #7c6aff;
+            --c-warn: #ff6b6b;
+            --c-text: #e8e8f0;
+            --c-muted: #6b6b80;
+        }
+        * { box-sizing: border-box; }
+        body {
+            background: var(--c-bg);
+            color: var(--c-text);
+            font-family: 'DM Sans', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            top: -40%;
+            left: -20%;
+            width: 700px;
+            height: 700px;
+            background: radial-gradient(circle, rgba(99,252,190,0.05) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+        body::after {
+            content: '';
+            position: fixed;
+            bottom: -30%;
+            right: -20%;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(124,106,255,0.06) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+        .mono { font-family: 'Space Mono', monospace; }
+        .glass {
+            background: var(--c-surface);
+            border: 1px solid var(--c-border);
+            backdrop-filter: blur(12px);
+        }
+        .glass-hi {
+            background: rgba(99,252,190,0.04);
+            border: 1px solid var(--c-border-hi);
+        }
+        .accent-glow { box-shadow: 0 0 30px rgba(99,252,190,0.15); }
+        .input-base {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            color: var(--c-text);
+            padding: 12px 16px;
+            width: 100%;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 15px;
+            transition: border-color 0.2s;
+            outline: none;
+        }
+        .input-base:focus { border-color: var(--c-accent); }
+        .btn-primary {
+            background: var(--c-accent);
+            color: #000;
+            font-weight: 700;
+            border-radius: 10px;
+            padding: 12px 24px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            font-family: 'DM Sans', sans-serif;
+        }
+        .btn-primary:hover { background: #4de8a8; transform: translateY(-1px); }
+        .btn-secondary {
+            background: transparent;
+            border: 1px solid var(--c-border);
+            color: var(--c-text);
+            border-radius: 10px;
+            padding: 10px 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'DM Sans', sans-serif;
+        }
+        .btn-secondary:hover { border-color: var(--c-accent); color: var(--c-accent); }
+        .btn-danger {
+            background: rgba(255,107,107,0.15);
+            border: 1px solid rgba(255,107,107,0.4);
+            color: #ff6b6b;
+            border-radius: 10px;
+            padding: 10px 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'DM Sans', sans-serif;
+        }
+        .btn-danger:hover { background: rgba(255,107,107,0.25); }
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 100px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .badge-green { background: rgba(99,252,190,0.12); color: var(--c-accent); border: 1px solid rgba(99,252,190,0.3); }
+        .badge-red { background: rgba(255,107,107,0.12); color: #ff8080; border: 1px solid rgba(255,107,107,0.3); }
+        .badge-blue { background: rgba(124,106,255,0.12); color: #a090ff; border: 1px solid rgba(124,106,255,0.3); }
+        .badge-gray { background: rgba(255,255,255,0.06); color: var(--c-muted); border: 1px solid var(--c-border); }
+        .pulse-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c-accent); animation: pulse 2s infinite; }
+        .pulse-dot-red { width: 8px; height: 8px; border-radius: 50%; background: #ff6b6b; }
+        @keyframes pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.8); } }
+        .file-drop {
+            border: 2px dashed rgba(99,252,190,0.25);
+            border-radius: 12px;
+            padding: 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: rgba(99,252,190,0.02);
+            position: relative;
+        }
+        .file-drop:hover { border-color: var(--c-accent); background: rgba(99,252,190,0.05); }
+        .file-drop input[type="file"] {
+            position: absolute; inset: 0; width: 100%; height: 100%;
+            opacity: 0; cursor: pointer;
+        }
+        .stat-card {
+            background: var(--c-surface);
+            border: 1px solid var(--c-border);
+            border-radius: 14px;
+            padding: 20px;
+            text-align: center;
+        }
+        .stat-card:hover { border-color: rgba(99,252,190,0.2); }
+        .lead-row {
+            background: var(--c-surface);
+            border: 1px solid var(--c-border);
+            border-radius: 12px;
+            padding: 18px 20px;
+            transition: border-color 0.2s;
+        }
+        .lead-row:hover { border-color: rgba(255,255,255,0.15); }
+        .tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            background: rgba(124,106,255,0.12);
+            border: 1px solid rgba(124,106,255,0.25);
+            color: #b0a0ff;
+            border-radius: 100px;
+            font-size: 12px;
+        }
+        .tag button { background: none; border: none; color: #ff8080; cursor: pointer; padding: 0; line-height: 1; }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
+        .fade-in { animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        textarea.input-base { resize: vertical; min-height: 90px; }
+        .section-title { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--c-muted); margin-bottom: 12px; }
     </style>
 </head>
-<body class="bg-gradient-to-br from-slate-950 via-purple-950 to-black min-h-screen text-white overflow-hidden">
-    <div id="root"></div>
+<body>
+<div id="root"></div>
 
-    <script type="text/babel">
-        const { useState, useEffect } = React;
+<script type="text/babel">
+const { useState, useEffect, useCallback, useRef } = React;
 
-        window.storage = {
-            get: async (key) => localStorage.getItem(key) ? {value: localStorage.getItem(key)} : null,
-            set: async (key, value) => { localStorage.setItem(key, value); return true; },
-            delete: async (key) => { localStorage.removeItem(key); return true; }
-        };
+// ✅ FIX: Generate stable clientId per browser session
+const CLIENT_ID = (() => {
+    let id = sessionStorage.getItem('im_client_id');
+    if (!id) { id = 'client_' + Date.now() + '_' + Math.random().toString(36).slice(2,7); sessionStorage.setItem('im_client_id', id); }
+    return id;
+})();
 
-        function IndiaMartAutoPick() {
-            const [isRunning, setIsRunning] = useState(false);
-            const [medicineInput, setMedicineInput] = useState('');
-            const [customMessage, setCustomMessage] = useState('Thank you for your inquiry. We will get back to you shortly with best price and details.');
+const COUNTRIES = [
+    { name: 'USA', iso: 'US' }, { name: 'UK', iso: 'GB' }, { name: 'Canada', iso: 'CA' },
+    { name: 'Australia', iso: 'AU' }, { name: 'Germany', iso: 'DE' }, { name: 'France', iso: 'FR' },
+    { name: 'UAE', iso: 'AE' }, { name: 'Saudi Arabia', iso: 'SA' }, { name: 'India', iso: 'IN' },
+    { name: 'Singapore', iso: 'SG' }, { name: 'Malaysia', iso: 'MY' }, { name: 'South Africa', iso: 'ZA' }
+];
 
-            const [config, setConfig] = useState({
-                cookies: null,
-                checkInterval: 30,
-                medicines: [],
-                countries: [],
-                leadCaptureLimit: 10,
-                dailyLimit: 50,
-                minQuantity: 0,
+function Toast({ type, message, onClose }) {
+    useEffect(() => {
+        const t = setTimeout(onClose, 4000);
+        return () => clearTimeout(t);
+    }, [message]);
+    if (!message) return null;
+    const styles = {
+        success: 'badge-green',
+        error: 'badge-red',
+        info: 'badge-blue',
+        warn: 'badge-blue'
+    };
+    return (
+        <div className={`fade-in fixed top-6 right-6 z-50 glass px-5 py-4 rounded-xl flex items-center gap-3 max-w-sm`}
+            style={{boxShadow:'0 8px 40px rgba(0,0,0,0.4)'}}>
+            <span className={`status-badge ${styles[type]||'badge-gray'}`}>{type==='success'?'✓':type==='error'?'✕':'ℹ'}</span>
+            <span className="text-sm">{message}</span>
+            <button onClick={onClose} className="ml-2 text-gray-500 hover:text-white">✕</button>
+        </div>
+    );
+}
+
+function StatCard({ label, value, color, icon }) {
+    return (
+        <div className="stat-card">
+            <div style={{fontSize:'22px', marginBottom:'8px'}}>{icon}</div>
+            <div className="section-title">{label}</div>
+            <div className="mono" style={{fontSize:'28px', fontWeight:'700', color: color || 'var(--c-text)'}}>{value}</div>
+        </div>
+    );
+}
+
+function App() {
+    const [tab, setTab] = useState('config'); // 'config' | 'leads'
+    const [isRunning, setIsRunning] = useState(false);
+    const [cookiesLoaded, setCookiesLoaded] = useState(false);
+    const [cookieCount, setCookieCount] = useState(0);
+    const [medicineInput, setMedicineInput] = useState('');
+    const [customMessage, setCustomMessage] = useState('Thank you for your inquiry. We will get back to you shortly with the best price and details.');
+    const [toast, setToast] = useState({ type: '', message: '' });
+    const [leads, setLeads] = useState([]);
+    const [stats, setStats] = useState({ total: 0, accepted: 0, failed: 0, todayAccepted: 0 });
+    const [lastCheck, setLastCheck] = useState(null);
+    const [config, setConfig] = useState({
+        checkInterval: 30,
+        medicines: [],
+        countries: [],
+        leadCaptureLimit: 10,
+        dailyLimit: 50,
+        minQuantity: 0,
+    });
+
+    const notify = (type, message) => setToast({ type, message });
+
+    // Load saved config on mount (✅ FIX: cookies NOT saved to localStorage - they stay in server memory)
+    useEffect(() => {
+        try {
+            const saved = localStorage.getItem('im_config_v2');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                setConfig(parsed.config || config);
+                setCustomMessage(parsed.customMessage || customMessage);
+            }
+        } catch(e) {}
+    }, []);
+
+    const saveConfig = () => {
+        localStorage.setItem('im_config_v2', JSON.stringify({ config, customMessage }));
+        notify('success', 'Configuration saved!');
+        setTab('leads');
+    };
+
+    // ✅ FIX: handleCookieUpload now sends clientId to server
+    const handleCookieUpload = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        // Reset input so same file can be re-uploaded
+        e.target.value = '';
+
+        try {
+            const text = await file.text();
+            const rawCookies = JSON.parse(text);
+
+            let cookies;
+            if (Array.isArray(rawCookies)) {
+                cookies = rawCookies;
+            } else if (typeof rawCookies === 'object') {
+                // ✅ FIX: Handle object format { name: value, ... }
+                cookies = Object.entries(rawCookies).map(([name, value]) => ({ name: String(name), value: String(value) }));
+            } else {
+                throw new Error("Invalid format");
+            }
+
+            const validCookies = cookies.filter(c => c && c.name && c.value != null);
+            if (validCookies.length === 0) throw new Error("No valid cookies found in file");
+
+            // ✅ FIX: Send clientId with cookies
+            const res = await fetch('/api/set-cookies', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ clientId: CLIENT_ID, cookies: validCookies })
+            });
+            const data = await res.json();
+
+            if (!res.ok) {
+                throw new Error(data.error || 'Server rejected cookies');
+            }
+
+            setCookiesLoaded(true);
+            setCookieCount(validCookies.length);
+            notify('success', `✓ ${validCookies.length} cookies loaded to server`);
+        } catch(err) {
+            notify('error', err.message || 'Invalid cookies JSON file');
+        }
+    };
+
+    // ✅ FIX: checkLeads uses useCallback + ref to avoid stale closure
+    const configRef = useRef(config);
+    const customMessageRef = useRef(customMessage);
+    const statsRef = useRef(stats);
+    const leadsRef = useRef(leads);
+
+    useEffect(() => { configRef.current = config; }, [config]);
+    useEffect(() => { customMessageRef.current = customMessage; }, [customMessage]);
+    useEffect(() => { statsRef.current = stats; }, [stats]);
+    useEffect(() => { leadsRef.current = leads; }, [leads]);
+
+    const checkLeads = useCallback(async () => {
+        const cfg = configRef.current;
+        const msg = customMessageRef.current;
+
+        setLastCheck(new Date());
+        // ✅ FIX: clientId sent with fetch-leads request
+        try {
+            const res = await fetch('/api/fetch-leads', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ clientId: CLIENT_ID })
             });
 
-            const availableCountries = [
-                { name: 'USA', iso: 'US' }, { name: 'UK', iso: 'GB' }, { name: 'Canada', iso: 'CA' },
-                { name: 'Australia', iso: 'AU' }, { name: 'Germany', iso: 'DE' }, { name: 'France', iso: 'FR' },
-                { name: 'UAE', iso: 'AE' }, { name: 'Saudi Arabia', iso: 'SA' }, { name: 'India', iso: 'IN' },
-                { name: 'Singapore', iso: 'SG' }, { name: 'Malaysia', iso: 'MY' }, { name: 'South Africa', iso: 'ZA' }
-            ];
+            const data = await res.json();
+            if (!data.success) {
+                notify('error', data.error || 'Failed to fetch leads');
+                return;
+            }
 
-            const [showSettings, setShowSettings] = useState(true);
-            const [leads, setLeads] = useState([]);
-            const [stats, setStats] = useState({ total: 0, accepted: 0, failed: 0, todayAccepted: 0 });
-            const [lastCheck, setLastCheck] = useState(null);
-            const [status, setStatus] = useState({ type: '', message: '' });
+            let acceptedThisCycle = 0;
+            let acceptedToday = statsRef.current.todayAccepted || 0;
+            const currentLeadIds = new Set(leadsRef.current.map(l => l.id));
 
-            const toggleRunning = () => {
-                if (!config.cookies) {
-                    setStatus({ type: 'error', message: '❌ Please upload cookies first' });
-                    return;
-                }
-                setIsRunning(prev => !prev);
-                setStatus({ type: isRunning ? 'error' : 'success', 
-                           message: isRunning ? '⛔ System Stopped' : '🚀 System Started' });
-            };
+            for (const lead of (data.leads || [])) {
+                if (acceptedThisCycle >= cfg.leadCaptureLimit || acceptedToday >= cfg.dailyLimit) break;
 
-            const normalize = (str) => str ? str.toLowerCase().trim() : '';
-            const hasValidEmail = (email) => email && email !== 'N/A' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-            const hasPhone = (phone) => phone && phone !== 'N/A' && phone.length > 6;
+                const productText = (lead.contact_last_product || lead.query || '').toLowerCase();
+                const countryText = (lead.country_name || lead.SENDER_COUNTRY_ISO || '').toLowerCase();
+                const qty = parseInt(lead.quantity || 0) || 0;
 
-            // Load saved config
-            useEffect(() => {
-                const load = async () => {
-                    try {
-                        const saved = await window.storage.get('indiamart-config');
-                        if (saved) setConfig(JSON.parse(saved.value));
-                    } catch(e) {}
+                const matchMedicine = cfg.medicines.length === 0
+                    ? true : cfg.medicines.some(m => productText.includes(m.toLowerCase()));
+                const matchCountry = cfg.countries.length === 0
+                    ? true : cfg.countries.some(c => {
+                        const cl = c.toLowerCase();
+                        return countryText === cl || countryText.includes(cl) || cl.includes(countryText);
+                    });
+                const matchQuantity = qty >= cfg.minQuantity;
+
+                let accepted = false;
+                let reason = '';
+
+                if (!matchMedicine) reason = 'Medicine mismatch';
+                else if (!matchCountry) reason = `Country: ${lead.country_name || 'unknown'}`;
+                else if (!matchQuantity) reason = `Qty too low (${qty})`;
+                else { accepted = true; acceptedThisCycle++; acceptedToday++; }
+
+                const processed = {
+                    id: lead.im_contact_id || lead.UNIQUE_QUERY_ID || Date.now(),
+                    name: lead.contacts_name || 'N/A',
+                    company: lead.contacts_company || '',
+                    email: lead.contacts_email1 || 'N/A',
+                    phone: lead.contacts_mobile1 || 'N/A',
+                    subject: lead.contact_last_product || lead.query || 'N/A',
+                    country: lead.country_name || '',
+                    quantity: qty,
+                    leadType: lead.QUERY_TYPE || '',
+                    status: accepted ? 'accepted' : 'rejected',
+                    reason,
+                    time: new Date().toLocaleTimeString()
                 };
-                load();
-            }, []);
 
-            const saveConfig = async () => {
-                await window.storage.set('indiamart-config', JSON.stringify(config));
-                setShowSettings(false);
-                setStatus({type:'success', message: '✅ Configuration Saved Successfully!'});
-                setTimeout(() => setStatus({}), 2000);
-            };
+                if (!currentLeadIds.has(processed.id)) {
+                    currentLeadIds.add(processed.id);
+                    setLeads(prev => [processed, ...prev.slice(0, 199)]);
 
-            const handleCookieUpload = async (e) => {
-                const file = e.target.files[0];
-                if (!file) return;
-
-                try {
-                    const rawCookies = JSON.parse(await file.text());
-                    let cookies = Array.isArray(rawCookies) 
-                        ? rawCookies 
-                        : Object.entries(rawCookies).map(([name, value]) => ({ name, value }));
-
-                    setConfig(prev => ({...prev, cookies}));
-
-                    // Send to backend (if you have /api/set-cookies)
-                    await fetch('/api/set-cookies', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ cookies })
-                    });
-
-                    setStatus({type:'success', message: `✅ ${cookies.length} Cookies Loaded & Sent to Server`});
-                } catch(err) {
-                    setStatus({type:'error', message: 'Invalid Cookies JSON'});
-                }
-            };
-
-            // Main lead checking function
-            const checkLeads = async () => {
-                if (!isRunning || !config.cookies) return;
-
-                setLastCheck(new Date());
-                setStatus({ type: 'info', message: '🔍 Fetching fresh leads...' });
-
-                try {
-                    const res = await fetch('/api/fetch-leads', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' }
-                    });
-
-                    const data = await res.json();
-
-                    if (!data.success) {
-                        setStatus({ type: 'error', message: data.error || 'Fetch failed' });
-                        return;
+                    if (accepted) {
+                        setStats(prev => ({ ...prev, total: prev.total + 1, accepted: prev.accepted + 1, todayAccepted: acceptedToday }));
+                        // ✅ FIX: clientId sent with accept-lead request
+                        fetch('/api/accept-lead', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ clientId: CLIENT_ID, im_contact_id: lead.im_contact_id, message: msg })
+                        }).catch(() => {});
+                    } else {
+                        setStats(prev => ({ ...prev, total: prev.total + 1, failed: prev.failed + 1 }));
                     }
-
-                    let acceptedThisCycle = 0;
-                    let acceptedToday = stats.todayAccepted || 0;
-
-                    for (const lead of data.leads || []) {
-                        if (acceptedThisCycle >= config.leadCaptureLimit || acceptedToday >= config.dailyLimit) break;
-
-                        const productText = (lead.contact_last_product || lead.query || '').toLowerCase();
-                        const countryText = (lead.country_name || lead.SENDER_COUNTRY_ISO || '').toLowerCase();
-                        const qty = parseInt(lead.quantity || 0) || 0;
-
-                        const matchMedicine = config.medicines.length === 0 
-                            ? true 
-                            : config.medicines.some(m => productText.includes(m.toLowerCase()));
-
-                        const matchCountry = config.countries.length === 0 
-                            ? true 
-                            : config.countries.some(c => {
-                                const cLower = c.toLowerCase();
-                                return countryText === cLower || 
-                                       countryText.startsWith(cLower) || 
-                                       cLower.startsWith(countryText);
-                            });
-
-                        const matchQuantity = qty >= config.minQuantity;
-
-                        let accepted = false;
-                        let reason = '';
-
-                        if (!matchMedicine) reason = 'Medicine mismatch';
-                        else if (!matchCountry) reason = `Country mismatch (${lead.country_name})`;
-                        else if (!matchQuantity) reason = `Quantity too low (${qty})`;
-                        else {
-                            accepted = true;
-                            acceptedThisCycle++;
-                            acceptedToday++;
-                        }
-
-                        const processed = {
-                            id: lead.im_contact_id || lead.UNIQUE_QUERY_ID,
-                            name: lead.contacts_name || 'N/A',
-                            company: lead.contacts_company || 'N/A',
-                            email: lead.contacts_email1 || 'N/A',
-                            phone: lead.contacts_mobile1 || 'N/A',
-                            subject: lead.contact_last_product || 'N/A',
-                            country: lead.country_name || '',
-                            quantity: qty,
-                            leadType: lead.QUERY_TYPE || '',
-                            status: accepted ? 'accepted' : 'rejected',
-                            reason
-                        };
-
-                        if (!leads.find(l => l.id === processed.id)) {
-                            setLeads(prev => [processed, ...prev.slice(0, 99)]);
-
-                            if (accepted) {
-                                setStats(prev => ({
-                                    ...prev,
-                                    total: prev.total + 1,
-                                    accepted: prev.accepted + 1,
-                                    todayAccepted: acceptedToday
-                                }));
-
-                                // Auto accept API call
-                                await fetch('/api/accept-lead', {
-                                    method: 'POST',
-                                    headers: {'Content-Type': 'application/json'},
-                                    body: JSON.stringify({
-                                        im_contact_id: lead.im_contact_id,
-                                        message: customMessage
-                                    })
-                                });
-                            } else {
-                                setStats(prev => ({
-                                    ...prev,
-                                    total: prev.total + 1,
-                                    failed: prev.failed + 1
-                                }));
-                            }
-                        }
-                    }
-                } catch (err) {
-                    console.error(err);
-                    setStatus({ type: 'error', message: '❌ Failed to fetch leads' });
                 }
-            };
+            }
+        } catch (err) {
+            notify('error', `Fetch error: ${err.message}`);
+        }
+    }, []);
 
-            // Auto check interval
-            useEffect(() => {
-                if (!isRunning) return;
+    // ✅ FIX: interval uses checkLeads ref so it always has fresh state
+    const checkLeadsRef = useRef(checkLeads);
+    useEffect(() => { checkLeadsRef.current = checkLeads; }, [checkLeads]);
 
-                const interval = setInterval(checkLeads, config.checkInterval * 1000);
-                return () => clearInterval(interval);
-            }, [isRunning, config]);
+    useEffect(() => {
+        if (!isRunning) return;
+        const interval = setInterval(() => checkLeadsRef.current(), config.checkInterval * 1000);
+        checkLeadsRef.current(); // immediate first check
+        return () => clearInterval(interval);
+    }, [isRunning]);
 
-            const clearAll = async () => {
-                if (confirm('Clear all data?')) {
-                    setLeads([]);
-                    setStats({total:0, accepted:0, failed:0, todayAccepted:0});
-                    await window.storage.delete('indiamart-leads');
-                }
-            };
+    const toggleRunning = () => {
+        if (!cookiesLoaded) { notify('error', 'Upload cookies first before starting'); return; }
+        const next = !isRunning;
+        setIsRunning(next);
+        notify(next ? 'success' : 'warn', next ? 'System started — monitoring leads' : 'System stopped');
+    };
 
-            return (
-                <div className="min-h-screen p-8">
-                    <div className="max-w-7xl mx-auto">
-                        {/* Header */}
-                        <div className="glass neon-cyan rounded-3xl p-8 mb-10 border border-white/10">
-                            <div className="flex justify-between items-center">
-                                <div className="flex items-center gap-6">
-                                    <div className="w-16 h-16 bg-gradient-to-br from-cyan-400 to-purple-500 rounded-2xl flex items-center justify-center text-4xl shadow-lg">🇮🇳</div>
-                                    <div>
-                                        <h1 className="text-5xl font-bold gradient-text tracking-tight">IndiaMART Lead Auto</h1>
-                                        <p className="text-cyan-400 text-xl mt-1">Ultra Pro • Intelligent Lead Hunter</p>
-                                    </div>
+    const clearAll = () => {
+        if (!window.confirm('Clear all lead data and stats?')) return;
+        setLeads([]);
+        setStats({ total: 0, accepted: 0, failed: 0, todayAccepted: 0 });
+        setLastCheck(null);
+    };
+
+    const addMedicine = () => {
+        const val = medicineInput.trim();
+        if (!val) return;
+        if (config.medicines.includes(val)) { notify('warn', 'Already added'); return; }
+        setConfig(p => ({ ...p, medicines: [...p.medicines, val] }));
+        setMedicineInput('');
+    };
+
+    return (
+        <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', padding: '24px', maxWidth: '1200px', margin: '0 auto' }}>
+            <Toast type={toast.type} message={toast.message} onClose={() => setToast({})} />
+
+            {/* Header */}
+            <div className="glass accent-glow rounded-2xl p-6 mb-6 flex items-center justify-between flex-wrap gap-4">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                    <div style={{
+                        width: '48px', height: '48px',
+                        background: 'linear-gradient(135deg, var(--c-accent), var(--c-accent2))',
+                        borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        fontSize: '22px'
+                    }}>🇮🇳</div>
+                    <div>
+                        <div className="mono" style={{ fontSize: '20px', fontWeight: 700, color: 'var(--c-accent)' }}>IndiaMART AutoPick</div>
+                        <div style={{ fontSize: '12px', color: 'var(--c-muted)' }}>Intelligent Lead Auto-Accept System</div>
+                    </div>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        {isRunning ? <div className="pulse-dot" /> : <div className="pulse-dot-red" />}
+                        <span className={`status-badge ${isRunning ? 'badge-green' : 'badge-gray'}`}>
+                            {isRunning ? 'RUNNING' : 'STOPPED'}
+                        </span>
+                    </div>
+                    {cookiesLoaded && (
+                        <span className="status-badge badge-blue">
+                            <i className="fas fa-cookie-bite" style={{ fontSize: '10px' }}></i>
+                            {cookieCount} cookies
+                        </span>
+                    )}
+                    <button onClick={toggleRunning}
+                        style={{ background: isRunning ? '#ff4444' : 'var(--c-accent)', color: isRunning ? '#fff' : '#000', border: 'none', borderRadius: '10px', padding: '10px 22px', fontWeight: 700, cursor: 'pointer', fontSize: '14px', fontFamily: 'DM Sans, sans-serif', transition: 'all 0.2s' }}>
+                        <i className={`fas ${isRunning ? 'fa-stop' : 'fa-play'}`} style={{ marginRight: '8px' }}></i>
+                        {isRunning ? 'Stop' : 'Start'}
+                    </button>
+                </div>
+            </div>
+
+            {/* Stats Row */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px', marginBottom: '24px' }}>
+                <StatCard label="Total Checked" value={stats.total} icon="📊" />
+                <StatCard label="Accepted" value={stats.accepted} color="var(--c-accent)" icon="✅" />
+                <StatCard label="Today" value={stats.todayAccepted} color="#a090ff" icon="🌟" />
+                <StatCard label="Rejected" value={stats.failed} color="#ff6b6b" icon="❌" />
+                <StatCard label="Last Check" value={lastCheck ? lastCheck.toLocaleTimeString() : '—'} icon="⏱" />
+            </div>
+
+            {/* Tabs */}
+            <div style={{ display: 'flex', gap: '8px', marginBottom: '20px' }}>
+                {['config', 'leads'].map(t => (
+                    <button key={t} onClick={() => setTab(t)}
+                        style={{
+                            padding: '8px 20px', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: 600,
+                            border: tab === t ? '1px solid var(--c-accent)' : '1px solid var(--c-border)',
+                            background: tab === t ? 'rgba(99,252,190,0.1)' : 'transparent',
+                            color: tab === t ? 'var(--c-accent)' : 'var(--c-muted)', fontFamily: 'DM Sans, sans-serif',
+                            transition: 'all 0.2s'
+                        }}>
+                        {t === 'config' ? '⚙️ Configuration' : `📋 Leads (${leads.length})`}
+                    </button>
+                ))}
+            </div>
+
+            {/* CONFIG TAB */}
+            {tab === 'config' && (
+                <div className="fade-in" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+                    {/* Left */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+
+                        {/* Cookies Upload */}
+                        <div className="glass rounded-2xl p-6">
+                            <div className="section-title">🍪 Cookies Authentication</div>
+                            <div className="file-drop">
+                                <input type="file" accept=".json" onChange={handleCookieUpload} />
+                                <div style={{ fontSize: '28px', marginBottom: '8px' }}>📂</div>
+                                <div style={{ fontWeight: 600, marginBottom: '4px' }}>
+                                    {cookiesLoaded ? `✓ ${cookieCount} cookies loaded` : 'Drop cookies.json here'}
                                 </div>
+                                <div style={{ fontSize: '12px', color: 'var(--c-muted)' }}>
+                                    {cookiesLoaded ? 'Click to replace' : 'Supports array [] or object {} format'}
+                                </div>
+                            </div>
+                            {cookiesLoaded && (
+                                <div className="status-badge badge-green" style={{ marginTop: '10px', display: 'inline-flex' }}>
+                                    ✓ Server has your session cookies
+                                </div>
+                            )}
+                        </div>
 
-                                <div className="flex gap-4">
-                                    <button 
-                                        onClick={() => setShowSettings(!showSettings)}
-                                        className="px-8 py-4 glass border border-white/20 rounded-2xl hover:border-cyan-400 flex items-center gap-3 text-lg transition-all hover:scale-105">
-                                        <i className="fas fa-cog"></i> Settings
-                                    </button>
-                                    <button 
-                                        onClick={toggleRunning}
-                                        className={`px-10 py-4 rounded-2xl font-bold text-xl flex items-center gap-3 transition-all hover:scale-105 ${isRunning ? 'bg-red-500 hover:bg-red-600' : 'bg-gradient-to-r from-emerald-400 to-cyan-400 text-black'}`}>
-                                        <i className={`fas ${isRunning ? 'fa-stop' : 'fa-play'}`}></i>
-                                        {isRunning ? 'STOP SYSTEM' : 'START AUTO ACCEPT'}
-                                    </button>
+                        {/* Intervals */}
+                        <div className="glass rounded-2xl p-6">
+                            <div className="section-title">⏱ Timing & Limits</div>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                                <div>
+                                    <label style={{ fontSize: '12px', color: 'var(--c-muted)', display: 'block', marginBottom: '6px' }}>Check Interval (sec)</label>
+                                    <input className="input-base" type="number" min="10" value={config.checkInterval}
+                                        onChange={e => setConfig(p => ({ ...p, checkInterval: parseInt(e.target.value) || 30 }))} />
+                                </div>
+                                <div>
+                                    <label style={{ fontSize: '12px', color: 'var(--c-muted)', display: 'block', marginBottom: '6px' }}>Per-Check Limit</label>
+                                    <input className="input-base" type="number" min="1" value={config.leadCaptureLimit}
+                                        onChange={e => setConfig(p => ({ ...p, leadCaptureLimit: parseInt(e.target.value) || 10 }))} />
+                                </div>
+                                <div>
+                                    <label style={{ fontSize: '12px', color: 'var(--c-muted)', display: 'block', marginBottom: '6px' }}>Daily Accept Limit</label>
+                                    <input className="input-base" type="number" min="1" value={config.dailyLimit}
+                                        onChange={e => setConfig(p => ({ ...p, dailyLimit: parseInt(e.target.value) || 50 }))} />
+                                </div>
+                                <div>
+                                    <label style={{ fontSize: '12px', color: 'var(--c-muted)', display: 'block', marginBottom: '6px' }}>Min Quantity</label>
+                                    <input className="input-base" type="number" min="0" value={config.minQuantity}
+                                        onChange={e => setConfig(p => ({ ...p, minQuantity: parseInt(e.target.value) || 0 }))} />
                                 </div>
                             </div>
                         </div>
 
-                        {status.message && (
-                            <div className={`mb-8 p-5 rounded-2xl text-lg font-medium flex items-center gap-3 ${status.type === 'success' ? 'bg-emerald-500/20 border border-emerald-400 text-emerald-300' : 'bg-red-500/20 border border-red-400 text-red-300'}`}>
-                                {status.message}
-                            </div>
-                        )}
-
-                        {/* Settings Panel */}
-                        {showSettings && (
-                            <div className="glass neon-cyan rounded-3xl p-10 border border-white/10 mb-10">
-                                <h2 className="text-4xl font-bold mb-10 flex items-center gap-4">
-                                    <i className="fas fa-tachometer-alt text-cyan-400"></i> 
-                                    Advanced Configuration
-                                </h2>
-
-                                <div className="grid grid-cols-1 xl:grid-cols-2 gap-12">
-                                    {/* Left Column */}
-                                    <div className="space-y-10">
-                                        <div>
-                                            <label className="block text-cyan-400 text-lg mb-3 font-medium">Upload Cookies JSON</label>
-                                            <input type="file" accept=".json" onChange={handleCookieUpload} 
-                                                className="w-full p-6 bg-white/5 border-2 border-dashed border-white/30 rounded-3xl text-center hover:border-cyan-400 transition-all cursor-pointer" />
-                                        </div>
-
-                                        <div className="grid grid-cols-2 gap-6">
-                                            <div>
-                                                <label className="block text-cyan-400 mb-2">Check Interval (seconds)</label>
-                                                <input type="number" value={config.checkInterval} 
-                                                    onChange={e => setConfig({...config, checkInterval: parseInt(e.target.value)||30})} 
-                                                    className="w-full p-5 bg-white/5 border border-white/30 rounded-2xl text-lg focus:border-cyan-400" />
-                                            </div>
-                                            <div>
-                                                <label className="block text-cyan-400 mb-2">Per Check Limit</label>
-                                                <input type="number" value={config.leadCaptureLimit} 
-                                                    onChange={e => setConfig({...config, leadCaptureLimit: parseInt(e.target.value)||10})} 
-                                                    className="w-full p-5 bg-white/5 border border-white/30 rounded-2xl text-lg" />
-                                            </div>
-                                        </div>
-
-                                        <div>
-                                            <label className="block text-cyan-400 mb-2">Daily Accept Limit</label>
-                                            <input type="number" value={config.dailyLimit} 
-                                                onChange={e => setConfig({...config, dailyLimit: parseInt(e.target.value)||50})} 
-                                                className="w-full p-5 bg-white/5 border border-white/30 rounded-2xl text-lg" />
-                                        </div>
-
-                                        {/* Medicines */}
-                                        <div>
-                                            <label className="block text-cyan-400 mb-3">Medicine Keywords</label>
-                                            <div className="flex gap-3">
-                                                <input type="text" value={medicineInput} placeholder="Paracetamol, Amoxicillin..." 
-                                                    onChange={e => setMedicineInput(e.target.value)}
-                                                    onKeyPress={e => {if(e.key==='Enter' && medicineInput.trim()){
-                                                        setConfig({...config, medicines:[...config.medicines, medicineInput.trim()]}); 
-                                                        setMedicineInput('');
-                                                    }}}
-                                                    className="flex-1 p-5 bg-white/5 border border-white/30 rounded-2xl" />
-                                                <button onClick={()=>{if(medicineInput.trim()){
-                                                    setConfig({...config, medicines:[...config.medicines, medicineInput.trim()]}); 
-                                                    setMedicineInput('');
-                                                }}} 
-                                                    className="bg-gradient-to-r from-cyan-500 to-purple-500 px-10 rounded-2xl font-medium">Add</button>
-                                            </div>
-                                            <div className="flex flex-wrap gap-3 mt-4">
-                                                {config.medicines.map((m,i) => (
-                                                    <span key={i} className="glass px-6 py-3 rounded-2xl flex items-center gap-3 text-sm border border-white/20">
-                                                        {m} 
-                                                        <button onClick={()=>setConfig({...config, medicines:config.medicines.filter((_,idx)=>idx!==i)})} 
-                                                            className="text-red-400 hover:text-red-500">✕</button>
-                                                    </span>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {/* Right Column */}
-                                    <div className="space-y-10">
-                                        <div>
-                                            <label className="block text-cyan-400 mb-4 text-lg">🌍 Target Countries ({config.countries.length})</label>
-                                            <div className="glass border border-white/20 rounded-3xl p-7 max-h-80 overflow-y-auto">
-                                                <div className="grid grid-cols-2 gap-4">
-                                                    {availableCountries.map((c,i) => (
-                                                        <label key={i} className="flex items-center gap-4 p-4 hover:bg-white/10 rounded-2xl cursor-pointer transition-all">
-                                                            <input type="checkbox" checked={config.countries.includes(c.name)} 
-                                                                onChange={e => {
-                                                                    if(e.target.checked) 
-                                                                        setConfig({...config, countries: [...config.countries, c.name]});
-                                                                    else 
-                                                                        setConfig({...config, countries: config.countries.filter(n => n !== c.name)});
-                                                                }} 
-                                                                className="w-5 h-5 accent-cyan-400" />
-                                                            <span className="text-lg">{c.name} <span className="text-gray-400 text-sm">({c.iso})</span></span>
-                                                        </label>
-                                                    ))}
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div className="glass border border-cyan-400/30 rounded-3xl p-8 neon-cyan">
-                                            <label className="block text-cyan-400 mb-3 text-lg font-medium">📦 Minimum Quantity Required</label>
-                                            <input 
-                                                type="number" 
-                                                value={config.minQuantity} 
-                                                onChange={e => setConfig({...config, minQuantity: parseInt(e.target.value) || 0})}
-                                                placeholder="0 = Accept Any Quantity"
-                                                className="w-full p-6 bg-black/40 border border-cyan-400/50 rounded-2xl text-2xl focus:border-cyan-400 text-center"
-                                            />
-                                            <p className="text-center text-gray-400 mt-3 text-sm">Leads below this quantity will be automatically rejected</p>
-                                        </div>
-
-                                        <div>
-                                            <label className="block text-cyan-400 mb-3">Auto Reply Message</label>
-                                            <textarea value={customMessage} onChange={e=>setCustomMessage(e.target.value)} rows="4" 
-                                                className="w-full p-6 bg-white/5 border border-white/30 rounded-3xl resize-y"></textarea>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <button 
-                                    onClick={saveConfig} 
-                                    className="mt-12 w-full py-6 text-2xl font-bold bg-gradient-to-r from-cyan-400 via-purple-500 to-pink-500 rounded-3xl hover:scale-105 transition-all shadow-2xl">
-                                    SAVE CONFIGURATION
-                                </button>
-                            </div>
-                        )}
-
-                        {/* Stats */}
-                        <div className="grid grid-cols-2 md:grid-cols-5 gap-6 mb-10">
-                            {[
-                                {label: "Total Checked", value: stats.total, icon: "📊"},
-                                {label: "Accepted", value: stats.accepted, icon: "✅", color: "text-emerald-400"},
-                                {label: "Today", value: stats.todayAccepted || 0, icon: "🌟", color: "text-cyan-400"},
-                                {label: "Rejected", value: stats.failed, icon: "❌", color: "text-red-400"},
-                                {label: "Last Check", value: lastCheck ? lastCheck.toLocaleTimeString() : 'Never', icon: "⏰"}
-                            ].map((s, i) => (
-                                <div key={i} className="glass neon-cyan rounded-3xl p-7 card-hover text-center border border-white/10">
-                                    <div className="text-4xl mb-3">{s.icon}</div>
-                                    <p className="text-gray-400 text-sm">{s.label}</p>
-                                    <p className={`text-5xl font-bold mt-2 ${s.color || ''}`}>{s.value}</p>
-                                </div>
-                            ))}
+                        {/* Reply Message */}
+                        <div className="glass rounded-2xl p-6">
+                            <div className="section-title">💬 Auto Reply Message</div>
+                            <textarea className="input-base" value={customMessage}
+                                onChange={e => setCustomMessage(e.target.value)}
+                                placeholder="Enter your auto-reply message..." />
                         </div>
+                    </div>
 
-                        {/* Leads List */}
-                        <div className="glass rounded-3xl p-8 border border-white/10">
-                            <div className="flex justify-between items-center mb-8">
-                                <h2 className="text-3xl font-bold">Recent Leads</h2>
-                                <button onClick={clearAll} className="text-red-400 hover:text-red-500 flex items-center gap-2">
-                                    <i className="fas fa-trash"></i> Clear All
-                                </button>
+                    {/* Right */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+
+                        {/* Medicine Keywords */}
+                        <div className="glass rounded-2xl p-6">
+                            <div className="section-title">💊 Product / Medicine Keywords</div>
+                            <div style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}>
+                                <input className="input-base" type="text" value={medicineInput}
+                                    placeholder="e.g. Paracetamol, Amoxicillin..."
+                                    onChange={e => setMedicineInput(e.target.value)}
+                                    onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addMedicine(); } }} />
+                                <button className="btn-primary" onClick={addMedicine} style={{ whiteSpace: 'nowrap', padding: '12px 18px' }}>Add</button>
                             </div>
-
-                            {leads.length === 0 ? (
-                                <div className="text-center py-20 text-gray-400 text-2xl">No leads yet. Start the system to begin capturing.</div>
+                            {config.medicines.length === 0 ? (
+                                <div style={{ fontSize: '13px', color: 'var(--c-muted)', textAlign: 'center', padding: '12px' }}>No keywords — all products accepted</div>
                             ) : (
-                                <div className="space-y-6 max-h-[620px] overflow-y-auto pr-4">
-                                    {leads.map(lead => (
-                                        <div key={lead.id} className="glass border border-white/10 rounded-3xl p-8 card-hover flex flex-col md:flex-row gap-6">
-                                            <div className="flex-1">
-                                                <div className="flex justify-between">
-                                                    <h3 className="text-2xl font-semibold">{lead.name}</h3>
-                                                    <span className={`px-6 py-2 rounded-2xl text-sm font-bold ${lead.status === 'accepted' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-red-500/20 text-red-400'}`}>
-                                                        {lead.status === 'accepted' ? '✅ ACCEPTED' : '❌ REJECTED'}
-                                                    </span>
-                                                </div>
-                                                <p className="text-gray-400 mt-1">{lead.company}</p>
-                                                <p className="mt-4 text-lg">{lead.subject}</p>
-                                            </div>
-                                            <div className="grid grid-cols-2 md:grid-cols-3 gap-x-10 gap-y-4 text-sm">
-                                                <div><span className="text-gray-400">Country:</span> {lead.country}</div>
-                                                <div><span className="text-gray-400">Email:</span> {lead.email}</div>
-                                                <div><span className="text-gray-400">Phone:</span> {lead.phone}</div>
-                                                <div><span className="text-gray-400">Qty:</span> <span className="font-medium">{lead.quantity || 'N/A'}</span></div>
-                                                <div><span className="text-gray-400">Type:</span> {lead.leadType}</div>
-                                                {lead.reason && <div className="text-red-400">Reason: {lead.reason}</div>}
-                                            </div>
-                                        </div>
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                                    {config.medicines.map((m, i) => (
+                                        <span key={i} className="tag">{m}
+                                            <button onClick={() => setConfig(p => ({ ...p, medicines: p.medicines.filter((_, idx) => idx !== i) }))}>✕</button>
+                                        </span>
                                     ))}
                                 </div>
                             )}
                         </div>
+
+                        {/* Countries */}
+                        <div className="glass rounded-2xl p-6" style={{ flex: 1 }}>
+                            <div className="section-title">🌍 Target Countries ({config.countries.length === 0 ? 'All' : config.countries.length + ' selected'})</div>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px', maxHeight: '260px', overflowY: 'auto', paddingRight: '4px' }}>
+                                {COUNTRIES.map((c, i) => (
+                                    <label key={i} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', borderRadius: '8px', cursor: 'pointer', background: config.countries.includes(c.name) ? 'rgba(99,252,190,0.06)' : 'transparent', border: config.countries.includes(c.name) ? '1px solid rgba(99,252,190,0.2)' : '1px solid transparent', transition: 'all 0.15s' }}>
+                                        <input type="checkbox"
+                                            checked={config.countries.includes(c.name)}
+                                            onChange={e => setConfig(p => ({
+                                                ...p,
+                                                countries: e.target.checked
+                                                    ? [...p.countries, c.name]
+                                                    : p.countries.filter(n => n !== c.name)
+                                            }))}
+                                            style={{ accentColor: 'var(--c-accent)', width: '15px', height: '15px' }} />
+                                        <span style={{ fontSize: '13px' }}>{c.name} <span style={{ color: 'var(--c-muted)', fontSize: '11px' }}>{c.iso}</span></span>
+                                    </label>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Save Button */}
+                    <div style={{ gridColumn: '1 / -1' }}>
+                        <button className="btn-primary" onClick={saveConfig} style={{ width: '100%', padding: '16px', fontSize: '16px' }}>
+                            Save Configuration & Go to Leads →
+                        </button>
                     </div>
                 </div>
-            );
-        }
+            )}
 
-        ReactDOM.createRoot(document.getElementById('root')).render(<IndiaMartAutoPick />);
-    </script>
+            {/* LEADS TAB */}
+            {tab === 'leads' && (
+                <div className="fade-in">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                        <div style={{ fontSize: '15px', fontWeight: 600 }}>
+                            Recent Leads
+                            {isRunning && <span className="status-badge badge-green" style={{ marginLeft: '10px' }}>Live</span>}
+                        </div>
+                        <div style={{ display: 'flex', gap: '8px' }}>
+                            {!cookiesLoaded && <span className="status-badge badge-red">⚠ Upload cookies to start</span>}
+                            {leads.length > 0 && <button className="btn-danger" onClick={clearAll}><i className="fas fa-trash" style={{ marginRight: '6px' }}></i>Clear</button>}
+                        </div>
+                    </div>
+
+                    {leads.length === 0 ? (
+                        <div className="glass rounded-2xl" style={{ padding: '60px', textAlign: 'center', color: 'var(--c-muted)' }}>
+                            <div style={{ fontSize: '40px', marginBottom: '16px' }}>📭</div>
+                            <div style={{ fontSize: '16px', fontWeight: 500, marginBottom: '8px' }}>No leads yet</div>
+                            <div style={{ fontSize: '13px' }}>
+                                {!cookiesLoaded ? 'Go to Configuration → upload cookies → Start' : 'Press Start to begin monitoring'}
+                            </div>
+                        </div>
+                    ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '70vh', overflowY: 'auto', paddingRight: '4px' }}>
+                            {leads.map(lead => (
+                                <div key={lead.id} className="lead-row fade-in">
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '8px' }}>
+                                        <div>
+                                            <div style={{ fontWeight: 600, marginBottom: '2px' }}>{lead.name}</div>
+                                            {lead.company && <div style={{ fontSize: '12px', color: 'var(--c-muted)' }}>{lead.company}</div>}
+                                        </div>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                            <span style={{ fontSize: '11px', color: 'var(--c-muted)' }}>{lead.time}</span>
+                                            <span className={`status-badge ${lead.status === 'accepted' ? 'badge-green' : 'badge-red'}`}>
+                                                {lead.status === 'accepted' ? '✓ ACCEPTED' : '✕ REJECTED'}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div style={{ marginTop: '10px', fontSize: '13px', color: 'var(--c-muted)', borderLeft: '2px solid rgba(255,255,255,0.08)', paddingLeft: '12px' }}>{lead.subject}</div>
+                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginTop: '10px', fontSize: '12px', color: 'var(--c-muted)' }}>
+                                        {lead.country && <span>🌍 {lead.country}</span>}
+                                        {lead.email !== 'N/A' && <span>✉ {lead.email}</span>}
+                                        {lead.phone !== 'N/A' && <span>📞 {lead.phone}</span>}
+                                        {lead.quantity > 0 && <span>📦 Qty: {lead.quantity}</span>}
+                                        {lead.reason && <span style={{ color: '#ff8080' }}>⚠ {lead.reason}</span>}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            )}
+        </div>
+    );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
 </body>
 </html>
